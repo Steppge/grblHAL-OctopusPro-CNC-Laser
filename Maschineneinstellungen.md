@@ -49,7 +49,7 @@ Z bis 2000 bei 90 mm/s² und 1500 bei 250 mm/s². X bei 6000 mm/min mit 400 mm/s
 
 | Einstellung | Wert |
 |---|---|
-| `$32` Laser-Modus | 1 (an) |
+| `$32` Laser-Modus | 1 = Laser, 0 = CNC; das Display stellt um: `.gcode`/`.gc` = Laser, `.nc` = CNC, dazu Taste auf dem Hauptbildschirm (seit 27.12.2026) |
 | `$30` S max | 1000 |
 | `$31` S min | 0 |
 | `$33` PWM-Frequenz | 4000 Hz (Laser erlaubt bis 5 kHz) |
@@ -74,7 +74,8 @@ Z bis 2000 bei 90 mm/s² und 1500 bei 250 mm/s². X bei 6000 mm/min mit 400 mm/s
 
 - Gerätetyp **GRBL**, Verbindung **seriell/USB** (COM-Port des Octopus).
 - **S-Wert max = 1000** (wie `$30`).
-- Laser-Modus ist an (`$32=1`): dynamische Leistung mit M4 funktioniert.
+- Laser-Modus muss an sein (`$32=1`), dann funktioniert dynamische Leistung mit M4. Nach dem Fräsen (`.nc`)
+  steht die Maschine auf CNC: vor dem Start aus LightBurn am Display auf „Laser“ umschalten.
 - Arbeitsbereich: **287 × 232 mm** (X × Y).
 - **Overscan** bei 4500 mm/min und 500 mm/s²: v² / (2·a) ≈ **5,6 mm** – mit Reserve 6–8 mm.
 - **Nullpunkt / Ursprung: hinten rechts** → in LightBurn **Ursprung oben rechts**.
