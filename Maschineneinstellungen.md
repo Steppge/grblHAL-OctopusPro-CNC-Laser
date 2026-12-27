@@ -26,7 +26,7 @@ vom Board gelesen. Vor dem Einrichten von LightBurn einmal `$$` lesen und vergle
 | Beschleunigung (`$120–122`) | **500 mm/s²** | **500 mm/s²** | **250 mm/s²** |
 | Verfahrweg (`$130–132`) | 290 mm | 235 mm | 212 mm |
 | Arbeitsbereich nach Referenzfahrt | 0 … 287 | 0 … 232 | −209 … 0 |
-| Motorstrom (`$140–142`) | 1600 mA (vorher 1800, X-Motor ca. 55 °C; nicht weiter senken) | 1300 mA (Y und Y2) | 1400 mA |
+| Motorstrom (`$140–142`) | 1600 mA (vorher 1800, X-Motor ca. 55 °C; nicht weiter senken – 1500 mA am 21./22.12.2026 kurz probiert, zurückgestellt) | 1300 mA (Y und Y2) | 1400 mA |
 | Mikroschritte (`$150–152`) | 16 | 16 | 16 |
 
 Getestet ohne Schrittverlust (24.10.2026, Messung am Referenzschalter): X bis 4500 mm/min bei 700 mm/s²
