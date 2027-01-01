@@ -12,9 +12,9 @@ vom Board gelesen. Vor dem Einrichten von LightBurn einmal `$$` lesen und vergle
 | Motorspannung | 48–50 V (Labornetzteil, max. 4 A) an MOTOR_POWER; Board 24 V |
 | Motoren X, Y, Y2 | Nidec Servo KH56KM2-951 (NEMA 23, 2,0 A, 0,93 Nm, 1,32 Ω, 3,19 mH, 2,4 V; Datenblatt `OneDrive\Dokumente\KH56KM2.pdf`) |
 | Motor Z | StepperOnline 17HE19-2004S (NEMA 17, 2,0 A, ca. 0,55 Nm; R/L ungeprüft, etwa 1,4 Ω / 3 mH) |
-| Y | gekoppelt (Y + Y2) mit Auto-Squaring, zwei Schalter |
+| Y | gekoppelt (Y + Y2) mit Auto-Squaring, zwei Schalter; $349=5 mm max. Differenz (vorher 25, am 27.12.2026 gesenkt) |
 | Laser | LaserTree LT-80W-AA-PRO, 24-V-Version, 10 W optisch, PWM 0–5 kHz |
-| Bedienung | CrowPanel 9" ESP32-P4 Display (USART2), PS4-Gamepad über D1 Mini ESP32 (USART1) |
+| Bedienung | CrowPanel 9" ESP32-P4 Display (USART2), PS4-Gamepad über D1 Mini ESP32 direkt am WIFI-Sockel U10 (USART3, 230400 Baud, 5V von EXP1; seit 02.01.2027) |
 | Verbindung PC | **USB direkt am Octopus** (STM32 Virtual COM, bisher COM3) |
 
 ## Achsen
@@ -24,8 +24,8 @@ vom Board gelesen. Vor dem Einrichten von LightBurn einmal `$$` lesen und vergle
 | Schritte/mm (`$100–102`) | 640 (5 mm/Umdr.) | 400 (8 mm/Umdr.) | 1600 (2 mm/Umdr.) |
 | Höchstgeschwindigkeit (`$110–112`) | **4500 mm/min** | **4500 mm/min** | **1500 mm/min** |
 | Beschleunigung (`$120–122`) | **500 mm/s²** | **500 mm/s²** | **250 mm/s²** |
-| Verfahrweg (`$130–132`) | 290 mm | 235 mm | 212 mm |
-| Arbeitsbereich nach Referenzfahrt | 0 … 287 | 0 … 232 | −209 … 0 |
+| Verfahrweg (`$130–132`) | 290 mm | 243 mm (vorher 235, 31.12.2026; dahinter mechanischer Anschlag) | 212 mm |
+| Arbeitsbereich nach Referenzfahrt | 0 … 287 | 0 … 240 | −209 … 0 |
 | Motorstrom (`$140–142`) | 1600 mA (vorher 1800, X-Motor ca. 55 °C; nicht weiter senken – 1500 mA am 21./22.12.2026 kurz probiert, zurückgestellt) | 1300 mA (Y und Y2) | 1400 mA |
 | Mikroschritte (`$150–152`) | 16 | 16 | 16 |
 
@@ -76,7 +76,7 @@ Z bis 2000 bei 90 mm/s² und 1500 bei 250 mm/s². X bei 6000 mm/min mit 400 mm/s
 - **S-Wert max = 1000** (wie `$30`).
 - Laser-Modus muss an sein (`$32=1`), dann funktioniert dynamische Leistung mit M4. Nach dem Fräsen (`.nc`)
   steht die Maschine auf CNC: vor dem Start aus LightBurn am Display auf „Laser“ umschalten.
-- Arbeitsbereich: **287 × 232 mm** (X × Y).
+- Arbeitsbereich: **287 × 240 mm** (X × Y).
 - **Overscan** bei 4500 mm/min und 500 mm/s²: v² / (2·a) ≈ **5,6 mm** – mit Reserve 6–8 mm.
 - **Nullpunkt / Ursprung: hinten rechts** → in LightBurn **Ursprung oben rechts**.
   X-Schalter rechts, zwei Y-Schalter (links und rechts, je einer pro Y-Motor) hinten.
