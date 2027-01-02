@@ -30,7 +30,7 @@ The BTT bootloader leaves the system clock running from the PLL. Upstream only s
 Selected in [`Inc/my_machine.h`](Inc/my_machine.h), enable only one:
 ```c
 #define JOYSTICK_ANALOG_ENABLE  0 // analog joystick on TH1-TH3, enable switch on Stop7
-#define GAMEPAD_ENABLE          1 // PS4/PS5/Xbox controller via ESP32 on the TFT header
+#define GAMEPAD_ENABLE          1 // PS4/PS5/Xbox controller via ESP32 on the WIFI socket (USART3)
 ```
 
 ### Bluetooth gamepad jogging – plugin [Steppge/grblHAL-Plugin-Gamepad](https://github.com/Steppge/grblHAL-Plugin-Gamepad)
@@ -39,11 +39,19 @@ The plugin is maintained in its own repository so other grblHAL users can use it
 
 A PS4 controller (DualShock 4; DualSense and Xbox Series X|S work as well) is connected with Bluetooth to an
 ESP32-WROOM-32 running [Bluepad32](https://github.com/ricardoquesada/bluepad32). The ESP32 sends the controller
-state every 20 ms over UART to the TFT header of the Octopus (USART1) and shows the machine state on the light bar.
-All machine logic is in the grblHAL plugin.
+state over UART to the WIFI socket U10 of the Octopus (USART3, 230400 baud) and shows the machine state on the
+light bar. All machine logic is in the grblHAL plugin. The controller works with the display switched off.
 
-**Wiring** (Octopus TFT header → ESP32): 5V → VIN / VCC, GND → GND, TX → GPIO16, RX ← GPIO17.
-RST is not connected. While the ESP32 is on the PC USB, leave the 5V wire open.
+```c
+#define GAMEPAD_STREAM          2       // USART3 on the WIFI socket (PD8/PD9)
+#define GAMEPAD_BAUD       230400       // as UART_BAUD in the ESP32 sketch
+```
+
+**Wiring** (D1 Mini ESP32 → Octopus): IO17 → PD8, IO16 → PD9 (WIFI socket U10), 5V → 5V and GND → GND of EXP1.
+Tested this way; if `$I` shows `no ESP32`, swap the two signal wires. While the ESP32 is on the PC USB, leave the
+5V wire open.
+
+![D1 Mini ESP32 on the Octopus Pro](D1_am_Octopus.png)
 
 Tested and working: **ESP32 DevKit** (WROOM-32) and **D1 Mini ESP32** (WROOM-32, USB-C, CH9102F; IO17, IO16,
 GND and VCC are next to each other in its inner pin row). The D1 Mini has no BOOT button, its controller is
@@ -55,7 +63,7 @@ paired from the display.
 |---|---|
 | Left stick up/down | Y (10 speed steps) |
 | Right stick left/right | X (10 speed steps) |
-| L2 / R2 (analog) | Z up / Z down (both pressed: Z stops) |
+| L2 / R2 (analog) | Z down / Z up (both pressed: Z stops) |
 | Options | Jog enable on/off (light bar red / blue) |
 | Circle | Tap: feed hold. After the hold: hold = STOP (abort the job) |
 | Cross | Tap: resume (cycle start) |
@@ -95,7 +103,7 @@ two pulses when a job running at least 10 s has finished.
 - The ESP32 accepts only controllers on its allow list. Pairing: on the display Settings → Gamepad →
   Pair controller (or hold BOOT 3 s on the ESP32), then put the controller in pairing mode (PS4: Share + PS).
   Forget all (hold) on the display (or BOOT 10 s) clears the list. Packets carry a checksum.
-- `$I` shows the connection (`Gamepad v1.2 (connected, jog locked)`), the status report the received values
+- `$I` shows the connection (`Gamepad v1.4 (connected, jog locked)`), the status report the received values
   (`|Pad:connected,enabled,rx,ly,l2,r2`).
 
 Building the ESP32 firmware: see [`gamepad/esp32/README.md`](https://github.com/Steppge/grblHAL-Plugin-Gamepad/blob/main/esp32/README.md).
@@ -114,23 +122,56 @@ Disabled by default (`JOYSTICK_ANALOG_ENABLE 0`), kept for the analog sticks of 
 - `$1=60000`: after the last move the drivers stay enabled for 60 s with the hold current (`$210`-`$212`), then drivers and fan switch off.
 
 ### Touch display – plugin [Steppge/grblHAL-Plugin-Display](https://github.com/Steppge/grblHAL-Plugin-Display)
-The display is an **Elecrow CrowPanel Advanced 9" ESP32-P4** (1024x600) on its 24-pin header J7: link to the Octopus on USART2 (PD5 TX2 / PD6 RX2 header next to the USB-C socket), LightBurn pass-through on USART3 (WIFI socket), 5 V from a separate converter. The previous **ESP32-S3** (N16R8) with an **MKS TS35** uses the same plugin and still builds. Included as submodule in [`display/`](display/) and added to `lib_deps` of the `octopus_pro_f446` environment. A 3D-printable desk case for the 9" panel is in [`display/esp32p4/case`](https://github.com/Steppge/grblHAL-Plugin-Display/tree/main/esp32p4/case).
+The display is an **Elecrow CrowPanel Advanced 9" ESP32-P4** (1024x600, battery powered). It talks to the
+**[Octopus-Bridge](https://github.com/Steppge/grblHAL-Octopus-Bridge)**, an ESP32-S3 at the Octopus, over a USB
+cable or, without the cable, over a hidden WiFi network of the bridge. The bridge is wired to USART2 (PD5 TX2 / PD6
+RX2 header next to the USB-C socket, 921600 baud). LightBurn runs over USB directly on the Octopus. The previous
+**ESP32-S3** (N16R8) with an **MKS TS35** uses the same plugin and still builds. Included as submodule in
+[`display/`](display/) and added to `lib_deps` of the `octopus_pro_f446` environment. A 3D-printable desk case
+for the 9" panel is in [`display/esp32p4/case`](https://github.com/Steppge/grblHAL-Plugin-Display/tree/main/esp32p4/case).
 
 ```c
 #define TFT_DISPLAY_ENABLE      0 // TS35 driven by the Octopus itself (see below)
 #define DISPLAY_LINK_ENABLE     1 // ESP32 touch display (P4 or S3) on USART2
+#define DISPLAY_LINK_BAUD  921600 // through the Octopus-Bridge
 ```
 
-- Main screen with state, position, feed, power and a map of the machine area: live tool path while the laser is on, and a **preview of the G-code file** loaded from the SD card (computed by the plugin on the Octopus while idle). Buttons change between idle (home, unlock, X0 Y0, Z0, hold, load/start) and job (feed and power overrides, hold/stop, resume).
-- Zoom view of the workpiece with STOP (feed hold, laser off, then ABORT).
-- Menu: Move, Probe Z, laser test pulse, SD card, settings editor (all `$` settings, with keypad), unlock.
-- Gamepad screen: button assignment, pairing the controller with the gamepad ESP32 and forgetting all controllers.
-- Errors of commands and SD jobs appear in a banner; after an SD job has stopped with an error the display offers the reset grblHAL needs before jogging again.
-- WiFi: firmware updates of the display over the air, and **LightBurn over WiFi** (TCP port 23 on the display, passed through to USART3 on the WIFI socket, which becomes the active grblHAL stream while connected).
-- Web interface: any browser on the network (phone, tablet, PC) shows the machine at `http://grblhal-display.local` with the map, the G-code preview and the main buttons; control is switched on at the display and needs the OTA password once.
-- Wiring, build and the lessons from the bring-up: see the [plugin README](https://github.com/Steppge/grblHAL-Plugin-Display#readme).
+- **Status bar**: machine state, feed, spindle/power, work offset, clock, battery, link (USB, WiFi or a red X),
+  Bluetooth symbol while the gamepad controller is connected (red with its buttons enabled).
+- **Main screen**: map of the machine area with the live tool path and a **preview of the G-code file** from the
+  SD card (2D or 3D, computed by the plugin on the Octopus while idle), X/Y/Z with tool, stock and path ranges,
+  jog cross with the step shared with the gamepad, Laser/CNC mode (orange while it does not match the file type,
+  Start is locked then).
+- **Button row**: Home, Unlock / Reset / Hold 3s, X0, Y0, Z0, SD card, Hold / Stop, Start / Resume. Buttons that
+  move the machine are held (long press).
+- **Job time**: while making the preview the plugin estimates the job time from the moves and the axis speeds;
+  the display shows it before the start ("approx. m:ss"). During the job the progress comes from the line being
+  executed, weighted by the estimated times, and the time left moves from the estimate to the measured speed
+  between 5 and 20 %. Job end as a time of day.
+- Zoom view of the workpiece with STOP (feed hold, laser/spindle off, then ABORT).
+- Menu: Move, Probe Z, laser test pulse, SD card (file list, estimated time, delete several files at once),
+  settings editor (all `$` settings, with keypad), gamepad button assignment and pairing, WiFi.
+- Errors of commands and SD jobs appear in a banner; after an SD job has stopped with an error the display offers
+  the reset grblHAL needs before jogging again.
+- Firmware updates of the display from its SD card or over WiFi; the bridge is updated through the Octopus SD card
+  (`python tools/upload_firmware.py --bridge`).
+- Wiring, build and the lessons from the bring-up: see the [plugin README](https://github.com/Steppge/grblHAL-Plugin-Display#readme)
+  and [FLASHING.md](https://github.com/Steppge/grblHAL-Plugin-Display/blob/main/docs/FLASHING.md).
 
-### Touch display on the Octopus (previous version) – [`Src/tft_display.c`](Src/tft_display.c)
+| | |
+|---|---|
+| ![Main screen with the G-code preview](media/display/p4_main.png) | ![A job running](media/display/p4_job.png) |
+| Main screen: G-code preview with the estimated job time | Job running: live trace, overrides, job end |
+| ![Map full screen with STOP](media/display/p4_zoom.png) | ![Menu](media/display/p4_menu.png) |
+| Map full screen with STOP | Menu |
+| ![Settings](media/display/p4_settings.png) | |
+| Settings: display options and the grblHAL setting groups | |
+
+### Touch display on the Octopus (previous version)
+
+<details>
+<summary>MKS TS35 driven by the Octopus itself, <a href="Src/tft_display.c"><code>Src/tft_display.c</code></a> (click to open)</summary>
+
 Selected with `TFT_DISPLAY_ENABLE 1` (and `DISPLAY_LINK_ENABLE 0`), the TS35 is then connected to EXP1/EXP2 of the Octopus.
 MKS TS35-R V2.0 (ST7796 480x320, XPT2046 touch) on EXP1/EXP2:
 - Main screen with state, work/machine position, SD job progress, feed rate and WCS; buttons for menu, home, unlock, zeroing, hold and start. The start button shows LOAD while no file is selected. The unlock button shows RESET while a hard limit alarm waits for a reset and is greyed out while a limit switch is engaged (strict mode). With homing required after power-up (`$22=591`) it shows HOLD 3S: holding it unlocks without homing (no soft limits then).
@@ -176,6 +217,8 @@ Overrides other than 100 % are shown at the end of the info line, e.g. `logo.nc 
 | ![Menu](media/display/menu.png) | ![Move screen](media/display/move.png) |
 
 *Rendered previews: PC simulation of the display drawing code with the firmware's font data and example values, shown at 2x size.*
+
+</details>
 
 ## Build and flash
 With the CrowPanel ESP32-P4 display, the Octopus-Bridge and the gamepad receiver: all four firmwares, their order and
